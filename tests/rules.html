@@ -42,5 +42,16 @@ const lv=(p,x={})=>C.messages([{...r,priority:p,text:"T",notes:"N",...x}],1,"htt
 eq("levels",["low","normal","high","critical"].map((p)=>{const m=lv(p);return [m.level,m.notification.silent,m.notification.title,m.notification.body.includes("N")]}),[["soft",true,"\u{1F60C} T",false],["normal",false,"\u{1F989} T",false],["big",false,"\u2757 T",true],["alarm",false,"\u{1F6A8} T",true]]);
 eq("a list wears its loudest mark",["normal","high"].map((p)=>C.messages(five.map((x,i)=>({...x,priority:i?"low":p})),5,"https://x",now)[0].notification.title),["\u{1F989} 5 reminders are waiting","\u2757 5 reminders are waiting"]);
 eq("alarm stands apart from a list",C.messages([...five.map((x)=>({...x,priority:"low"})),{...r,id:"z",priority:"critical"}],6,"https://x",now).map((m)=>m.level),["alarm","soft"]);
+{const W=(text,when,context="",key)=>C.create({text,when,context,...(key?{key}:{})},{now,by:"t",id:"r"+text.length+when}),L=at("2026-12-28 12:00"),al=(a,b)=>C.alike(W(...a),W(...b),L);
+const D=["Dermatologist at 5:15 PM, Dr. Lee","2026-12-28 16:15","12 Main St"],F=["Franchising: refilm and launch the ads","2026-12-25 08:00"];
+eq("double: other words, same visit",al(D,["Hair doctor follow up today 5:15 PM, Dr Lee","2026-12-28 16:15","12 Main St"]),true);
+eq("double: same words, days apart, both due",al(F,["Franchising refilm and launch ads","2026-12-27 08:00"]),true);
+eq("double: fasting",al(["Start fasting for the blood test","2026-12-30 20:00"],["Fast tonight for Dec 31 physical and possible blood test","2026-12-30 20:00"]),true);
+eq("double: same task, evening",al(["Trial day 3: check results, stop all campaigns before card charges","2026-12-29 09:00"],["Trial still open: stop campaigns now, confirm card will not be charged","2026-12-29 18:00"]),true);
+eq("double: a new job",al(["First day at Savoye","2027-01-04 07:00"],["Savoye day one: documents, business casual","2027-01-04 07:00"]),true);
+for(const [a,b] of [[D,["Chase autopay today, check checking covers it","2026-12-28 16:15"]],[D,F],[["Take the pills","2026-12-28 08:00"],["Take the trash out","2026-12-29 08:00"]],[["Call the bank","2026-12-28 09:00"],["Call the school","2026-12-28 09:00"]],[["Pay the rent","2026-12-28 09:00"],["Pay the rent","2027-01-28 09:00"]],[["Physical at 11:30 AM, Dr. Shah","2026-12-31 10:30"],["Start fasting for the blood test","2026-12-30 20:00"]]])eq("two things: "+a[0].slice(0,16)+" / "+b[0].slice(0,16),al(a,b),false);
+const k=W(...D,"derm"),g=W("Hair doctor follow up, Dr Lee","2026-12-28 16:15","12 Main St","hair");C.merge(g,k,{now:L,by:"t"});
+eq("merge keeps one",[g.state,k.state,k.also],["dropped","open",["hair"]]);eq("the merged key finds the kept one",C.twinOf(W("Anything","2027-05-01 08:00","","hair"),[g,k],L),{r:k,same:true});
+k.state="done";eq("a finished one does not block",C.twinOf(W(...D),[g,k],L),null);}
 document.getElementById("o").textContent=out.join("\n")+`\n${fail?fail+" FAILED":"ALL PASSED"} (${out.length})`;
 </script>

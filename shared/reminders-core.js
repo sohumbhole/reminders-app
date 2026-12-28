@@ -175,6 +175,40 @@ export function change(r, input, { now, by }) {
   return r;
 }
 
+// ---- the same thing twice ----
+// Two assistants pick different keys and words for one thing, so a key alone can not stop a double.
+const FILLER = new Set("the and for with from today tomorrow tonight this that will not are is was has have day date still now then before after one two first check call get send start reminder follow".split(" "));
+const words = (s) => new Set(s.toLowerCase().replace(/'s\b/g, "").split(/[^a-z0-9$]+/).filter((w) => w.length > 2 && !FILLER.has(w) && !/^\d+$/.test(w)).map((w) => w.replace(/(ing|ed|es|s)$/, "")));
+/** the same words, whatever the time: at least two shared, and most of the shorter one */
+export function sameWords(a, b) {
+  const A = words(a), B = words(b), both = [...A].filter((w) => B.has(w)).length;
+  return both >= 2 && both / Math.min(A.size, B.size) >= 0.6;
+}
+/** do these two look like one thing? At the same time a little in common is enough; up to 3 days apart, or both already due, most words must match */
+export function alike(a, b, now) {
+  const A = words(a.text), B = words(b.text), both = [...A].filter((w) => B.has(w)).length, share = both / Math.max(1, Math.min(A.size, B.size));
+  const ta = Date.parse(a.when), tb = Date.parse(b.when), gap = Math.abs(ta - tb);
+  if (gap <= 120 * MIN) return both >= 2 || share >= 0.5 || (!!a.context && a.context.toLowerCase() === b.context.toLowerCase() && gap <= 15 * MIN);
+  return sameWords(a.text, b.text) && (gap <= 72 * 60 * MIN || (ta <= now && tb <= now));
+}
+/** the live reminder a new one repeats, or null: by its key, by the key of a double that was merged into it, or because it is alike */
+export function twinOf(r, list, now) {
+  const live = (x) => x && x.state !== "done" && x.state !== "dropped";
+  const byKey = r.key && (list.find((x) => x.key === r.key && live(x)) || list.find((x) => live(x) && (x.also || []).includes(r.key)));
+  if (byKey) return { r: byKey, same: true };
+  const near = list.find((x) => live(x) && alike(r, x, now));
+  return near ? { r: near, same: false } : null;
+}
+/** two for one thing: this one goes, the other stays and also answers to its key */
+export function merge(r, into, { now, by }) {
+  if (r.id === into.id) bad('"into" must be another reminder');
+  if (into.state === "done" || into.state === "dropped") bad(`The one to keep is ${into.state}`);
+  into.also = [...new Set([...(into.also || []), ...(r.also || []), ...(r.key ? [r.key] : [])])];
+  log(into, now, by, `took in "${r.text}"`);
+  r.state = "dropped"; r.closed_at = iso(now); r.snoozed_until = null; log(r, now, by, `merged into ${into.id}`);
+  return into;
+}
+
 /** when this reminder next makes a sound; last = when it last did (ms or null). null = never */
 export function nextPing(r, last) {
   if (r.state === "done" || r.state === "dropped") return null;

@@ -30,6 +30,11 @@ curl -X POST "$ORIGIN/api/reminders" -H "Authorization: Bearer $KEY" -H "Content
 ```json
 {"text":"Drink water before the gym","when":"in 1m","priority":"low","ping":"once","key":"water-dec27"}
 ```
+**One thing, one reminder.** Look first (GET), then change the one that is there with PATCH instead of adding your own version. The API checks this too, whatever key or wording you use:
+- The same `key`: nothing is added, you get the existing one with `already_there`.
+- Another key, but it looks like one that is there (same time and similar words, or the same words within 3 days, or both already due): **409**, nothing is saved, and `existing` holds that reminder. Change that one. Only if it truly is a different thing, send it again with `"separate": true`. Never use `separate` just to get past the answer.
+- Found two for one thing: `PATCH {"id":"<goes>","action":"merge","into":"<stays>"}`. The one that stays also answers to the other's key.
+
 **Moving a reminder an assistant sends today:** look for it first (GET), add it if missing, see the 201 or `already_there`, and only then switch the old one off. Never both, never neither. If the API can not be reached, send it the old way and say so.
 
 Many at once: `{"reminders":[...]}`, up to 50. All are saved, or none.
