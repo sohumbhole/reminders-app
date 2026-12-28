@@ -1,0 +1,8 @@
+{
+  "framework": "vite",
+  "redirects": [{ "source": "/", "destination": "/reminders/", "permanent": false }],
+  "headers": [
+    { "source": "/reminders/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(.*)\\.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] }
+  ]
+}

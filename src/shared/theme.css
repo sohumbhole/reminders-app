@@ -1,0 +1,71 @@
+/* Restock's light mode ("the same room by day"), from restock/web/src/styles.css .light.
+   The page is a green felt table; every panel is a sheet of paper lying on it. */
+:root {
+  --table: #516d56; --paper: #f5f0e3; --paper-2: #ebe4d3; --paper-3: #ded5c0;
+  --ink: #1c1811; --ink-2: #57503f; --ink-3: #6e6758; --rule: #cfc5ab; --rule-2: #b9ad8e;
+  --top-edge: rgba(255,252,242,.9); --bot-edge: rgba(90,74,44,.22); --tooth: rgba(120,104,80,.13);
+  --lift-0: 0 1px 2px rgba(40,30,12,.30), 0 2px 5px rgba(40,30,12,.16);
+  --lift-1: 0 2px 4px rgba(40,30,12,.26), 0 10px 20px rgba(40,30,12,.18);
+  --lift-2: 0 6px 10px rgba(40,30,12,.22), 0 26px 44px rgba(40,30,12,.24);
+  --fill: #1c1811; --fill-ink: #f7f2e6; --owned: #1c6b41; --warm: #ab2f26; --accent: #9a5b12;
+  --on-felt: #ffffff; --on-felt-2: rgba(255,255,255,.84);
+  /* MOTION.md curves */
+  --drop: cubic-bezier(.22,1.20,.36,1.00); --settle: cubic-bezier(.16,1.00,.30,1.00);
+  --lift: cubic-bezier(.34,1.30,.64,1.00); --slide: cubic-bezier(.65,0,.35,1);
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; --font-display: "Sora", var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, monospace; --font-hand: "Caveat", cursive;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--table); color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.table-top { min-height: 100vh; background: var(--table); position: relative; isolation: isolate; overflow-x: hidden; }
+.table-top::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url(/tex/felt.webp); background-size: 160px 160px; mix-blend-mode: soft-light; opacity: .9; }
+.table-top::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(120% 80% at 50% 18%, rgba(255,246,214,.30), transparent 60%), radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(10,20,12,.35)); }
+
+.paper { position: relative; background: var(--paper); color: var(--ink); border-radius: 1px;
+  box-shadow: var(--lift-1), inset 0 1px 0 var(--top-edge), inset 0 -1px 0 var(--bot-edge); }
+.paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background-image: radial-gradient(var(--tooth) 1px, transparent 1px); background-size: 3px 3px; }
+.perf { border-bottom: 2px dotted var(--rule-2); }
+.press { transition: transform 90ms var(--settle), box-shadow 90ms var(--settle); }
+.press:active { transform: translateY(1px); box-shadow: none; }
+
+.wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 44px) calc(env(safe-area-inset-right) + 22px) calc(env(safe-area-inset-bottom) + 120px) calc(env(safe-area-inset-left) + 22px); }
+.date { font-family: var(--font-mono); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--on-felt-2); }
+.title { font-family: var(--font-display); font-weight: 800; font-size: clamp(32px, 6.4vw, 54px); line-height: 1.02; letter-spacing: -.025em;
+  color: var(--on-felt); margin: 8px 0 0; text-shadow: 0 1px 2px rgba(0,0,0,.28); }
+.sub { font-family: var(--font-mono); font-size: 14px; color: var(--on-felt-2); margin: 10px 0 0; }
+.felt-rule { height: 0; border-top: 1px solid rgba(0,0,0,.22); border-bottom: 1px solid rgba(255,255,255,.14); margin: 26px 0 6px; }
+
+/* Sprites: pixel art shown large, never smoothed; they hover with a breathing shadow */
+.mon { image-rendering: pixelated; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); animation: mon-hover 3.4s ease-in-out infinite; will-change: translate; }
+.shadow { display: block; height: 14px; margin: 2px auto 0; width: 34%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.62), transparent); animation: mon-shadow 3.4s ease-in-out infinite;
+  transition: width 340ms var(--lift) 60ms, opacity 340ms var(--lift) 60ms; }
+@keyframes mon-hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@keyframes mon-shadow { 0%, 100% { scale: 1 1; opacity: 1; } 50% { scale: .86 .82; opacity: .72; } }
+@keyframes deal { from { transform: translate(-26px, -22px) rotate(-7deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Paper controls */
+.btn { appearance: none; border: 1px solid transparent; border-radius: 2px; padding: 12px 20px; min-height: 48px; cursor: pointer;
+  font: 700 16px var(--font-display); background: var(--fill); color: var(--fill-ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: transparent; color: var(--ink-2); border-color: var(--rule-2); }
+input.field { width: 100%; font: 16px var(--font-mono); padding: 13px 14px; border-radius: 2px; border: 1px solid var(--rule-2);
+  background: var(--paper-2); color: var(--ink); outline: none; }
+input.field:focus { border-color: var(--ink-3); }
+.muted { color: var(--ink-3); }
+.err { color: var(--warm); font-weight: 600; }
+.ledger { padding: 6px 22px; }
+.ledger .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 0; border-top: 2px dotted var(--rule-2); }
+.ledger .row:first-child { border-top: 0; }
+.ledger .row > span { font-weight: 600; }
+.ledger .row > b { font: 700 15px var(--font-mono); text-align: right; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
